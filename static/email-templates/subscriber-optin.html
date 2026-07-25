@@ -1,22 +1,105 @@
 {{ define "subscriber-optin" }}
-{{ template "header" . }}
-<h2>{{ L.Ts "email.optin.confirmSubTitle" }}</h2>
-<p>{{ L.Ts "email.optin.confirmSubWelcome" }} {{ .Subscriber.FirstName }}</p>
-<p>{{ L.Ts "email.optin.confirmSubInfo" }}</p>
-<ul>
-    {{ range $i, $l := .Lists }}
-        {{ if eq .Type "public" }}
-            <li>{{ .Name }}</li>
-        {{ else }}
-            <li>{{ L.Ts "email.optin.privateList" }}</li>
-        {{ end }}
-    {{ end }}
-</ul>
-<p>{{ L.Ts "email.optin.confirmSubHelp" }}</p>
-<p>
-    <a href="{{ .OptinURL }}" class="button">{{ L.Ts "email.optin.confirmSub" }}</a>
-</p>
-<a href="{{ .UnsubURL }}?manage=true">{{ L.T "email.unsub" }}</a>
+<!doctype html>
+<html lang="fr">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1" />
+<base target="_blank">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet" />
+</head>
+<body style="margin:0; padding:0; background-color:#f2f5f7; font-family:'Open Sans','Segoe UI',Roboto,Helvetica,Arial,sans-serif; font-size:16px; line-height:26px; color:#333333;">
 
-{{ template "footer" }}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f2f5f7;">
+<tr><td align="center" style="padding:24px 12px 40px 12px;">
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px; background-color:#ffffff; border-radius:8px; overflow:hidden;">
+
+  <tr>
+    <td align="center" style="padding:32px 36px 26px 36px; background-color:#ffffff; border-bottom:3px solid #3A839A;">
+      <a href="https://canada-talents.ca" style="text-decoration:none;">
+        <img src="https://cdn.prod.website-files.com/5f4d9ccd409a970a7eb8b8d4/6a641f0fd20b67c05fb28925_CT_horizontal_logo_CMYK.png" alt="Canada Talents" width="210" style="display:block; width:210px; max-width:72%; height:auto; border:0; outline:none; text-decoration:none; font-family:'Quicksand','Trebuchet MS',Verdana,sans-serif; font-size:22px; font-weight:700; color:#234A74; line-height:30px;" />
+      </a>
+    </td>
+  </tr>
+
+  <tr>
+    <td style="padding:34px 36px 30px 36px;">
+      <div style="font-family:'Open Sans',Helvetica,Arial,sans-serif; font-size:11px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:#3A839A; margin-bottom:12px;">Français</div>
+      <h1 style="margin:0 0 16px 0; font-family:'Quicksand','Trebuchet MS',Verdana,sans-serif; font-size:25px; line-height:34px; font-weight:700; color:#234A74;">Confirmez votre inscription</h1>
+      <p style="margin:0 0 16px 0; color:#333333;">{{ if .Subscriber.FirstName }}Bonjour {{ .Subscriber.FirstName }},{{ else }}Bonjour,{{ end }}</p>
+      <p style="margin:0 0 22px 0; color:#333333;">Merci de rejoindre notre communauté. Il ne reste qu'une étape&nbsp;: confirmez votre adresse pour commencer à recevoir notre infolettre.</p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0; background-color:#A8D6D5; border-radius:6px;">
+        <tr><td style="padding:18px 22px; font-family:'Open Sans',Helvetica,Arial,sans-serif; font-size:15px; line-height:25px; color:#234A74;">
+          <strong style="font-family:'Quicksand','Trebuchet MS',Verdana,sans-serif; font-size:16px;">Ce que vous recevrez</strong>
+          <ul style="margin:8px 0 0 0; padding-left:20px;">
+            <li>Des offres d'emploi et ressources carrière</li>
+            <li>Nos ateliers gratuits et événements à venir</li>
+            <li>Des conseils pour développer votre carrière au Canada</li>
+          </ul>
+        </td></tr>
+      </table>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td align="center" bgcolor="#E15A26" style="border-radius:5px;">
+          <a href="{{ .OptinURL }}" style="display:block; padding:15px 24px; font-family:'Quicksand','Trebuchet MS',Verdana,sans-serif; font-size:17px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:5px; text-align:center;">Confirmer mon inscription</a>
+        </td></tr>
+      </table>
+
+      <p style="margin:16px 0 0 0; font-family:'Open Sans',Helvetica,Arial,sans-serif; font-size:13px; line-height:21px; color:#6a7783;">Vous n'êtes pas à l'origine de cette demande&nbsp;? Ignorez cet e-mail&nbsp;— aucune inscription ne sera enregistrée.</p>
+    </td>
+  </tr>
+
+  <tr>
+    <td style="padding:0 36px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td style="border-top:1px solid #A8D6D5; font-size:0; line-height:0;">&nbsp;</td></tr>
+      </table>
+    </td>
+  </tr>
+
+  <tr>
+    <td style="padding:34px 36px 34px 36px;">
+      <div style="font-family:'Open Sans',Helvetica,Arial,sans-serif; font-size:11px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:#3A839A; margin-bottom:12px;">English</div>
+      <h1 style="margin:0 0 16px 0; font-family:'Quicksand','Trebuchet MS',Verdana,sans-serif; font-size:25px; line-height:34px; font-weight:700; color:#234A74;">Confirm your subscription</h1>
+      <p style="margin:0 0 16px 0; color:#333333;">{{ if .Subscriber.FirstName }}Hi {{ .Subscriber.FirstName }},{{ else }}Hi,{{ end }}</p>
+      <p style="margin:0 0 22px 0; color:#333333;">Thanks for joining our community. There's one step left — confirm your address to start receiving our newsletter.</p>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0; background-color:#A8D6D5; border-radius:6px;">
+        <tr><td style="padding:18px 22px; font-family:'Open Sans',Helvetica,Arial,sans-serif; font-size:15px; line-height:25px; color:#234A74;">
+          <strong style="font-family:'Quicksand','Trebuchet MS',Verdana,sans-serif; font-size:16px;">What you'll get</strong>
+          <ul style="margin:8px 0 0 0; padding-left:20px;">
+            <li>Job opportunities and career resources</li>
+            <li>Our free workshops and upcoming events</li>
+            <li>Guidance for developing your career in Canada</li>
+          </ul>
+        </td></tr>
+      </table>
+
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+        <tr><td align="center" bgcolor="#E15A26" style="border-radius:5px;">
+          <a href="{{ .OptinURL }}" style="display:block; padding:15px 24px; font-family:'Quicksand','Trebuchet MS',Verdana,sans-serif; font-size:17px; font-weight:700; color:#ffffff; text-decoration:none; border-radius:5px; text-align:center;">Confirm my subscription</a>
+        </td></tr>
+      </table>
+
+      <p style="margin:16px 0 0 0; font-family:'Open Sans',Helvetica,Arial,sans-serif; font-size:13px; line-height:21px; color:#6a7783;">Didn't request this? Just ignore this email — nothing will be registered.</p>
+    </td>
+  </tr>
+
+</table>
+
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
+  <tr><td style="padding:22px 36px 0 36px; text-align:center; font-family:'Open Sans',Helvetica,Arial,sans-serif; font-size:12px; line-height:20px; color:#6a7783;">
+    <p style="margin:0 0 6px 0;">
+      <a href="https://canada-talents.ca" style="color:#3A839A; text-decoration:underline;">canada-talents.ca</a>&nbsp;·&nbsp;<a href="mailto:welcome@canada-talents.ca" style="color:#3A839A; text-decoration:underline;">welcome@canada-talents.ca</a>&nbsp;·&nbsp;<a href="{{ .UnsubURL }}?manage=true" style="color:#3A839A; text-decoration:underline;">{{ L.T "email.unsub" }}</a>
+    </p>
+    <p style="margin:0;">© 2026 Foreigners Talents Society · Canada Talents est une marque de Foreigners Talents Society<br />Canada Talents is a brand of Foreigners Talents Society</p>
+  </td></tr>
+</table>
+
+</td></tr>
+</table>
+
+</body>
+</html>
 {{ end }}
