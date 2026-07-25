@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"io"
 	"net/http"
+	"regexp"
 	"strconv"
 	"strings"
 
@@ -23,7 +24,26 @@ import (
 
 const (
 	tplMessage = "message"
+
+	// maxFormTags is the maximum number of tags accepted from a single public
+	// subscription form submission.
+	maxFormTags = 3
 )
+
+// reFormTag validates a single normalised (lowercased) tag coming from the
+// public subscription form. The endpoint is bot-exposed, so tags are
+// deliberately restricted to a short, injection-safe character set.
+var reFormTag = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)
+
+// optinLangs maps the `lang` query param on the opt-in confirmation link to the
+// full-word value stored in attribs.language. The full words ("French" /
+// "English") are used because the existing imported subscribers and the saved
+// segments both query attribs.language in the long form. Short codes would
+// silently place new subscribers outside the French segment.
+var optinLangs = map[string]string{
+	"fr": "French",
+	"en": "English",
+}
 
 // tplRenderer wraps a template.tplRenderer for echo.
 type tplRenderer struct {
@@ -413,8 +433,46 @@ func (a *App) confirmOptinSubscription(c echo.Context, subUUID string, listUUIDs
 			makeMsgTpl(a.i18n.T("public.errorTitle"), "", a.i18n.Ts("public.errorProcessingRequest")))
 	}
 
+	// Record the FR/EN language preference indicated by which of the two
+	// (otherwise identical) confirm buttons in the opt-in email was clicked.
+	// This is best-effort: a failure here must not fail the confirmation, and
+	// the operation is idempotent so email-client prefetches are harmless.
+	a.recordOptinLang(subUUID, c.QueryParam("lang"))
+
 	return c.Render(http.StatusOK, tplMessage,
 		makeMsgTpl(a.i18n.T("public.subConfirmedTitle"), "", a.i18n.Ts("public.subConfirmed")))
+}
+
+// recordOptinLang persists the subscriber's language preference in
+// attribs.language based on the `lang` query param from the opt-in confirm
+// link. It writes the full-word value ("French"/"English") and only when
+// attribs.language is currently absent or empty, so the imported Flodesk data
+// is never overwritten. Unknown/absent langs are a no-op.
+func (a *App) recordOptinLang(subUUID, lang string) {
+	langVal, ok := optinLangs[strings.ToLower(strings.TrimSpace(lang))]
+	if !ok {
+		return
+	}
+
+	sub, err := a.core.GetSubscriber(0, subUUID, "")
+	if err != nil {
+		a.log.Printf("error fetching subscriber to record opt-in language: %v", err)
+		return
+	}
+
+	// Do not overwrite an existing non-empty language (e.g. from the import).
+	if cur, ok := sub.Attribs["language"].(string); ok && strings.TrimSpace(cur) != "" {
+		return
+	}
+
+	if sub.Attribs == nil {
+		sub.Attribs = models.JSON{}
+	}
+	sub.Attribs["language"] = langVal
+
+	if _, err := a.core.UpdateSubscriber(sub.ID, sub); err != nil {
+		a.log.Printf("error saving opt-in language for subscriber %s: %v", subUUID, err)
+	}
 }
 
 // SubscriptionFormPage handles subscription requests coming from public
@@ -757,6 +815,11 @@ func (a *App) processSubForm(c echo.Context) (bool, error) {
 
 	listUUIDs := pq.StringArray(req.FormListUUIDs)
 
+	// Optional source-attribution tags passed as a hidden, comma-separated
+	// `tags` field (e.g. from the Webflow footer form). This endpoint is
+	// bot-exposed, so tags are strictly validated (see parseFormTags).
+	formTags := parseFormTags(c.FormValue("tags"))
+
 	// Fetch the list types and ensure that they are not private.
 	listTypes, err := a.core.GetListTypes(nil, req.FormListUUIDs)
 	if err != nil {
@@ -771,9 +834,10 @@ func (a *App) processSubForm(c echo.Context) (bool, error) {
 
 	// Insert the subscriber into the DB.
 	_, hasOptin, err := a.core.InsertSubscriber(models.Subscriber{
-		Name:   req.Name,
-		Email:  req.Email,
-		Status: models.SubscriberStatusEnabled,
+		Name:    req.Name,
+		Email:   req.Email,
+		Status:  models.SubscriberStatusEnabled,
+		Attribs: mergeAttribTags(nil, formTags),
 	}, nil, listUUIDs, false, true)
 	if err == nil {
 		return hasOptin, nil
@@ -790,6 +854,10 @@ func (a *App) processSubForm(c echo.Context) (bool, error) {
 			return false, err
 		}
 
+		// Merge any form tags into the existing subscriber's attribs,
+		// preserving previously stored tags.
+		sub.Attribs = mergeAttribTags(sub.Attribs, formTags)
+
 		// Update the subscriber's subscriptions in the DB.
 		_, hasOptin, err := a.core.UpdateSubscriberWithLists(sub.ID, sub, nil, listUUIDs, false, false, true, nil, true)
 		if err == nil {
@@ -803,4 +871,87 @@ func (a *App) processSubForm(c echo.Context) (bool, error) {
 		return false, echo.NewHTTPError(http.StatusBadRequest, fmt.Sprintf("%s", e.Message))
 	}
 	return false, echo.NewHTTPError(http.StatusInternalServerError, a.i18n.T("public.errorProcessingRequest"))
+}
+
+// parseFormTags parses the comma-separated `tags` value from a public
+// subscription form into a normalised, validated, de-duplicated slice of at
+// most maxFormTags tags. Each tag is lowercased and trimmed, and must match
+// reFormTag; invalid tags are dropped silently. It returns nil when there are
+// no valid tags. This endpoint is bot-exposed, so the rules are intentionally
+// strict: they limit damage (no injection, no unbounded growth) but do not
+// prove provenance.
+func parseFormTags(raw string) []string {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return nil
+	}
+
+	out := make([]string, 0, maxFormTags)
+	seen := make(map[string]struct{})
+	for _, t := range strings.Split(raw, ",") {
+		t = strings.ToLower(strings.TrimSpace(t))
+		if !reFormTag.MatchString(t) {
+			continue
+		}
+		if _, ok := seen[t]; ok {
+			continue
+		}
+
+		seen[t] = struct{}{}
+		out = append(out, t)
+		if len(out) >= maxFormTags {
+			break
+		}
+	}
+
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// mergeAttribTags merges the given tags into the `tags` array of a subscriber's
+// attribs, preserving any existing tags and de-duplicating. It mirrors the
+// storage convention used by the admin UI's tag chips: attribs.tags is a JSON
+// array of strings, and the key is omitted entirely when there are no tags.
+// The (possibly newly-allocated) attribs map is returned.
+func mergeAttribTags(attribs models.JSON, tags []string) models.JSON {
+	if len(tags) == 0 {
+		// No new tags: leave attribs (and any existing tags) untouched.
+		return attribs
+	}
+
+	if attribs == nil {
+		attribs = models.JSON{}
+	}
+
+	merged := make([]string, 0, len(tags))
+	seen := make(map[string]struct{})
+
+	// Preserve existing tags. When read back from JSONB, the array elements
+	// are decoded as []any of strings.
+	if cur, ok := attribs["tags"].([]any); ok {
+		for _, v := range cur {
+			s, ok := v.(string)
+			if !ok {
+				continue
+			}
+			if _, dup := seen[s]; dup {
+				continue
+			}
+			seen[s] = struct{}{}
+			merged = append(merged, s)
+		}
+	}
+
+	for _, t := range tags {
+		if _, dup := seen[t]; dup {
+			continue
+		}
+		seen[t] = struct{}{}
+		merged = append(merged, t)
+	}
+
+	attribs["tags"] = merged
+	return attribs
 }
