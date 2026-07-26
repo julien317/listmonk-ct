@@ -424,6 +424,8 @@ export const getSegments = () => http.get('/api/segments');
 
 export const updateSegments = (data) => http.put('/api/segments', data);
 
+export const getSubscriberTags = () => http.get('/api/subscribers/tags');
+
 export const getSettings = async () => http.get(
   '/api/settings',
   { loading: models.settings, store: models.settings, camelCase: false },

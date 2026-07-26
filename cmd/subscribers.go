@@ -76,6 +76,17 @@ func (a *App) GetSubscriber(c echo.Context) error {
 	return c.JSON(http.StatusOK, okResp{out})
 }
 
+// GetSubscriberTags returns all distinct subscriber tags (from attribs.tags) with
+// the number of subscribers carrying each, most frequent first.
+func (a *App) GetSubscriberTags(c echo.Context) error {
+	out, err := a.core.GetSubscriberTags()
+	if err != nil {
+		return err
+	}
+
+	return c.JSON(http.StatusOK, okResp{out})
+}
+
 // GetSubscriberActivity handles the retrieval of a subscriber's campaign views and link clicks.
 func (a *App) GetSubscriberActivity(c echo.Context) error {
 	user := auth.GetUser(c)
