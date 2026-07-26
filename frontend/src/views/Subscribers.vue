@@ -541,6 +541,13 @@ export default Vue.extend({
       this.queryParams.subStatus = this.$route.query.subscription_status;
     }
 
+    // An advanced SQL query passed in the URL (e.g. the Tags page "View" links) opens
+    // the advanced search with the query pre-filled and executed.
+    if (this.$route.query.query) {
+      this.isSearchAdvanced = true;
+      this.queryParams.queryExp = this.$route.query.query;
+    }
+
     if (this.$route.params.id) {
       this.$api.getSubscriber(parseInt(this.$route.params.id, 10)).then((data) => {
         this.showEditForm(data);

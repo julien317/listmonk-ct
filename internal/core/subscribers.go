@@ -59,6 +59,20 @@ func (c *Core) GetSubscriber(id int, uuid, email string) (models.Subscriber, err
 	return out[0], nil
 }
 
+// GetSubscriberTags returns all distinct subscriber tags (from attribs.tags) with the
+// number of subscribers carrying each, most frequent first.
+func (c *Core) GetSubscriberTags() ([]models.SubscriberTagCount, error) {
+	out := []models.SubscriberTagCount{}
+	if err := c.q.GetSubscriberTags.Select(&out); err != nil {
+		c.log.Printf("error fetching subscriber tags: %v", err)
+		return nil, echo.NewHTTPError(http.StatusInternalServerError,
+			c.i18n.Ts("globals.messages.errorFetching",
+				"name", "{globals.terms.subscribers}", "error", pqErrMsg(err)))
+	}
+
+	return out, nil
+}
+
 // HasSubscriberLists checks if the given subscribers have at least one of the given lists.
 func (c *Core) HasSubscriberLists(subIDs []int, listIDs []int) (map[int]bool, error) {
 	res := []struct {

@@ -116,6 +116,34 @@
               </article><!-- subscribers -->
             </div>
           </div>
+          <div class="tile">
+            <div class="tile is-parent relative">
+              <b-loading v-if="isTagsLoading" active :is-full-page="false" />
+              <article class="tile is-child notification" data-cy="tags">
+                <div class="columns is-mobile">
+                  <div class="column is-6">
+                    <p class="title">
+                      <b-icon icon="tag-multiple-outline" />
+                      {{ $utils.niceNumber(tags.length) }}
+                    </p>
+                    <p class="is-size-6 has-text-grey">Tags</p>
+                  </div>
+                  <div class="column is-6 has-text-right">
+                    <router-link :to="{ name: 'tags' }">View all →</router-link>
+                  </div>
+                </div>
+                <ul v-if="topTags.length" class="no has-text-grey">
+                  <li v-for="t in topTags" :key="t.tag">
+                    <label for="#">{{ $utils.niceNumber(t.count) }}</label>
+                    <router-link :to="tagLink(t.tag)" class="has-text-grey">{{ t.tag }}</router-link>
+                  </li>
+                </ul>
+                <p v-else-if="!isTagsLoading" class="has-text-grey">
+                  No subscriber tags yet.
+                </p>
+              </article><!-- tags -->
+            </div>
+          </div>
           <div class="tile is-parent relative">
             <b-loading v-if="isChartsLoading" active :is-full-page="false" />
             <article class="tile is-child notification charts">
@@ -164,8 +192,10 @@ export default Vue.extend({
     return {
       isChartsLoading: true,
       isCountsLoading: true,
+      isTagsLoading: true,
       campaignViews: null,
       campaignClicks: null,
+      tags: [],
       counts: {
         lists: {},
         subscribers: {},
@@ -179,10 +209,18 @@ export default Vue.extend({
     fetchData() {
       this.isCountsLoading = true;
       this.isChartsLoading = true;
+      this.isTagsLoading = true;
 
       this.$api.getDashboardCounts().then((data) => {
         this.counts = data;
         this.isCountsLoading = false;
+      });
+
+      this.$api.getSubscriberTags().then((data) => {
+        this.tags = Array.isArray(data) ? data : [];
+        this.isTagsLoading = false;
+      }).catch(() => {
+        this.isTagsLoading = false;
       });
 
       this.$api.getDashboardCharts().then((data) => {
@@ -190,6 +228,16 @@ export default Vue.extend({
         this.campaignViews = this.makeChart(data.campaignViews);
         this.campaignClicks = this.makeChart(data.linkClicks);
       });
+    },
+
+    // Link to the subscribers page pre-filtered to a tag. Single quotes are doubled to
+    // keep the SQL expression valid; Vue Router URL-encodes the query value.
+    tagLink(tag) {
+      const escaped = String(tag).replace(/'/g, "''");
+      return {
+        name: 'subscribers',
+        query: { query: `subscribers.attribs->'tags' ? '${escaped}'` },
+      };
     },
 
     makeChart(data) {
@@ -215,6 +263,9 @@ export default Vue.extend({
     ...mapState(['settings']),
     dayjs() {
       return dayjs;
+    },
+    topTags() {
+      return this.tags.slice(0, 8);
     },
   },
 

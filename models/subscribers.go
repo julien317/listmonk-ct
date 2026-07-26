@@ -41,6 +41,13 @@ type subLists struct {
 	Lists        types.JSONText `db:"lists"`
 }
 
+// SubscriberTagCount is a single subscriber tag (from attribs.tags) and the number
+// of subscribers carrying it.
+type SubscriberTagCount struct {
+	Tag   string `db:"tag" json:"tag"`
+	Count int    `db:"count" json:"count"`
+}
+
 // GetIDs returns the list of subscriber IDs.
 func (subs Subscribers) GetIDs() []int {
 	IDs := make([]int, len(subs))

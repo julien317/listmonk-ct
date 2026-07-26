@@ -60,6 +60,12 @@ const routes = [
     component: () => import('../views/Bounces.vue'),
   },
   {
+    path: '/subscribers/tags',
+    name: 'tags',
+    meta: { title: 'Tags', group: 'subscribers' },
+    component: () => import('../views/Tags.vue'),
+  },
+  {
     path: '/subscribers/lists/:listID',
     name: 'subscribers_list',
     meta: { title: 'globals.terms.subscribers', group: 'subscribers' },
