@@ -123,7 +123,7 @@
                 <div class="columns is-mobile">
                   <div class="column is-6">
                     <p class="title">
-                      <b-icon icon="tag-multiple-outline" />
+                      <b-icon icon="tag-outline" />
                       {{ $utils.niceNumber(tags.length) }}
                     </p>
                     <p class="is-size-6 has-text-grey">Tags</p>
@@ -134,7 +134,7 @@
                 </div>
                 <ul v-if="topTags.length" class="no has-text-grey">
                   <li v-for="t in topTags" :key="t.tag">
-                    <label for="#">{{ $utils.niceNumber(t.count) }}</label>
+                    <label for="#" class="mr-2">{{ $utils.niceNumber(t.count) }}</label>
                     <router-link :to="tagLink(t.tag)" class="has-text-grey">{{ t.tag }}</router-link>
                   </li>
                 </ul>
