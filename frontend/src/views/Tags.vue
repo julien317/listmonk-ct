@@ -1,5 +1,5 @@
 <template>
-  <section class="tags">
+  <section class="tags-view">
     <header class="columns page-header">
       <div class="column is-12">
         <h1 class="title is-4">

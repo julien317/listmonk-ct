@@ -23,7 +23,7 @@
       <b-menu-item v-if="$can('bounces:get')" :to="{ name: 'bounces' }" tag="router-link" :active="activeItem.bounces"
         data-cy="bounces" icon="email-bounce" :label="$t('globals.terms.bounces')" />
       <b-menu-item v-if="$can('subscribers:get_all', 'subscribers:get')" :to="{ name: 'tags' }" tag="router-link"
-        :active="activeItem.tags" data-cy="subscriber-tags" icon="tag-multiple-outline" label="Tags" />
+        :active="activeItem.tags" data-cy="subscriber-tags" icon="tag-outline" label="Tags" />
     </b-menu-item><!-- subscribers -->
 
     <b-menu-item v-if="$can('campaigns:*')" :expanded="activeGroup.campaigns" :active="activeGroup.campaigns"
