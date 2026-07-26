@@ -619,7 +619,7 @@
     "subscribers.markUnsubscribed": "Mark as unsubscribed",
     "subscribers.newSubscriber": "New subscriber",
     "subscribers.numSelected": "{num} subscriber(s) selected",
-    "subscribers.optinSubject": "Confirm subscription",
+    "subscribers.optinSubject": "Confirmez votre inscription · Confirm your subscription",
     "subscribers.preconfirm": "Preconfirm subscriptions",
     "subscribers.preconfirmHelp": "Don't send opt-in e-mails and mark all list subscriptions as 'subscribed'.",
     "subscribers.query": "Query",
